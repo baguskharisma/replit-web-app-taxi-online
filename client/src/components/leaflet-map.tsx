@@ -19,6 +19,9 @@ interface LeafletMapProps {
   driverLocation?: Coordinates | null;
   routeData?: RouteResult | null;
   onLocationUpdate?: (coords: Coordinates) => void;
+  onMapClick?: (coords: Coordinates, type: 'pickup' | 'destination') => void;
+  mapClickMode?: 'pickup' | 'destination' | null;
+  selectedPickup?: Location | null;
   showRoute?: boolean;
   className?: string;
 }
@@ -29,6 +32,9 @@ export default function LeafletMap({
   driverLocation,
   routeData,
   onLocationUpdate,
+  onMapClick,
+  mapClickMode,
+  selectedPickup,
   showRoute = true,
   className = "h-96",
 }: LeafletMapProps) {
@@ -50,6 +56,16 @@ export default function LeafletMap({
       maxZoom: 19,
     }).addTo(map);
 
+    // Add map click handler
+    if (onMapClick) {
+      map.on('click', (e) => {
+        if (mapClickMode) {
+          const coords = { lat: e.latlng.lat, lng: e.latlng.lng };
+          onMapClick(coords, mapClickMode);
+        }
+      });
+    }
+
     mapInstanceRef.current = map;
 
     return () => {
@@ -58,7 +74,7 @@ export default function LeafletMap({
         mapInstanceRef.current = null;
       }
     };
-  }, []);
+  }, [onMapClick, mapClickMode]);
 
   // Update markers when locations change
   useEffect(() => {
@@ -70,15 +86,17 @@ export default function LeafletMap({
     Object.values(markersRef.current).forEach(marker => marker.remove());
     markersRef.current = {};
 
-    // Add current location marker
-    if (currentLocation && typeof currentLocation.lat === 'number' && typeof currentLocation.lng === 'number') {
-      const currentMarker = L.marker([currentLocation.lat, currentLocation.lng])
-        .bindPopup('Your Location')
+    // Add pickup location marker (either selected pickup or current location)
+    const pickupLocation = selectedPickup ? { lat: selectedPickup.lat, lng: selectedPickup.lng } : currentLocation;
+    
+    if (pickupLocation && typeof pickupLocation.lat === 'number' && typeof pickupLocation.lng === 'number') {
+      const pickupMarker = L.marker([pickupLocation.lat, pickupLocation.lng])
+        .bindPopup(selectedPickup ? `Pickup: ${selectedPickup.address}` : 'Your Location')
         .addTo(map);
-      markersRef.current.current = currentMarker;
+      markersRef.current.pickup = pickupMarker;
       
-      // Center map on current location
-      map.setView([currentLocation.lat, currentLocation.lng], 13);
+      // Center map on pickup location
+      map.setView([pickupLocation.lat, pickupLocation.lng], 13);
     }
 
     // Add destination marker
@@ -111,7 +129,7 @@ export default function LeafletMap({
       const group = new L.FeatureGroup(markers);
       map.fitBounds(group.getBounds().pad(0.1));
     }
-  }, [currentLocation, destination, driverLocation]);
+  }, [currentLocation, destination, driverLocation, selectedPickup]);
 
   // Update route when route data changes
   useEffect(() => {

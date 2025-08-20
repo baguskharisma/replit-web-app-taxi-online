@@ -20,6 +20,7 @@ export default function Home() {
   const [routeData, setRouteData] = useState<RouteResult | null>(null);
   const [rideData, setRideData] = useState<any>(null);
   const [isLoadingLocation, setIsLoadingLocation] = useState(true);
+  const [mapClickMode, setMapClickMode] = useState<'pickup' | 'destination' | null>(null);
   const { toast } = useToast();
 
   // Get user's current GPS location on component mount
@@ -60,6 +61,63 @@ export default function Home() {
   const handlePickupSelect = (location: Location) => {
     setSelectedPickup(location);
     setShowPickupPicker(false);
+  };
+
+  const handleMapClick = async (coords: Coordinates, type: 'pickup' | 'destination') => {
+    try {
+      // Reverse geocode to get address
+      const address = await gpsService.reverseGeocode(coords);
+      
+      const location: Location = {
+        id: `${type}-${Date.now()}`,
+        name: address,
+        address: address,
+        lat: coords.lat,
+        lng: coords.lng,
+        category: 'custom',
+        icon: 'map-pin'
+      };
+
+      if (type === 'pickup') {
+        setSelectedPickup(location);
+        toast({
+          title: "Pickup Set",
+          description: `Pickup location: ${address}`,
+        });
+      } else {
+        setSelectedDestination(location);
+        toast({
+          title: "Destination Set", 
+          description: `Destination: ${address}`,
+        });
+      }
+      
+      setMapClickMode(null);
+    } catch (error) {
+      console.error("Reverse geocoding failed:", error);
+      toast({
+        title: "Location Set",
+        description: `${type === 'pickup' ? 'Pickup' : 'Destination'} set at ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`,
+      });
+      
+      const location: Location = {
+        id: `${type}-${Date.now()}`,
+        name: `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`,
+        address: `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`,
+        lat: coords.lat,
+        lng: coords.lng,
+        category: 'custom',
+        icon: 'map-pin'
+      };
+
+      if (type === 'pickup') {
+        setSelectedPickup(location);
+      } else {
+        setSelectedDestination(location);
+      }
+      
+      setMapClickMode(null);
+    }
   };
 
   const handleBookRide = (rideDataFromBooking: any) => {
@@ -108,11 +166,49 @@ export default function Home() {
         </div>
       </header>
 
+      {/* Map Click Mode Controls */}
+      {!showRideTracking && (
+        <div className="flex gap-2 mb-4 px-6">
+          <Button
+            variant={mapClickMode === 'pickup' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setMapClickMode(mapClickMode === 'pickup' ? null : 'pickup')}
+            data-testid="button-map-pickup-mode"
+          >
+            <MapPin className="w-4 h-4 mr-2" />
+            {mapClickMode === 'pickup' ? 'Cancel Pickup' : 'Set Pickup on Map'}
+          </Button>
+          <Button
+            variant={mapClickMode === 'destination' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setMapClickMode(mapClickMode === 'destination' ? null : 'destination')}
+            data-testid="button-map-destination-mode"
+          >
+            <MapPin className="w-4 h-4 mr-2" />
+            {mapClickMode === 'destination' ? 'Cancel Destination' : 'Set Destination on Map'}
+          </Button>
+        </div>
+      )}
+
+      {/* Map instruction text */}
+      {mapClickMode && (
+        <div className="px-6 mb-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+            <p className="text-sm text-blue-700" data-testid="text-map-instruction">
+              Click on the map to set your {mapClickMode} location
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Leaflet Map View */}
       <LeafletMap
         currentLocation={currentLocation}
         destination={selectedDestination}
+        selectedPickup={selectedPickup}
         routeData={routeData}
+        onMapClick={handleMapClick}
+        mapClickMode={mapClickMode}
         showRoute={!!selectedDestination}
         className="h-96"
         data-testid="leaflet-map"

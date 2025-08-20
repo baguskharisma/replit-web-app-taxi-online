@@ -51,10 +51,11 @@ export default function EnhancedBookingPanel({
       return;
     }
 
-    // Debounce to prevent excessive API calls
-    const timeoutId = setTimeout(() => {
-      calculateRoute();
-    }, 500);
+    // Only calculate if we have valid coordinates
+    if (typeof pickupLocation.lat !== 'number' || typeof pickupLocation.lng !== 'number' ||
+        typeof selectedDestination.lat !== 'number' || typeof selectedDestination.lng !== 'number') {
+      return;
+    }
 
     const calculateRoute = async () => {
       setIsCalculatingRoute(true);
@@ -110,6 +111,8 @@ export default function EnhancedBookingPanel({
       }
     };
 
+    // Debounce to prevent excessive API calls
+    const timeoutId = setTimeout(calculateRoute, 1000);
     return () => clearTimeout(timeoutId);
   }, [selectedPickup?.lat, selectedPickup?.lng, currentLocation?.lat, currentLocation?.lng, selectedDestination?.lat, selectedDestination?.lng, onRouteCalculated]);
 
