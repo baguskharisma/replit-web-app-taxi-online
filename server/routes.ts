@@ -35,8 +35,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(ride);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error("Ride validation errors:", error.errors);
         res.status(400).json({ message: "Invalid ride data", errors: error.errors });
       } else {
+        console.error("Ride creation error:", error);
         res.status(500).json({ message: "Failed to create ride" });
       }
     }

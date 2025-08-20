@@ -116,9 +116,17 @@ export default function EnhancedBookingPanel({
       const selectedVehicle = VEHICLE_TYPES.find(v => v.id === selectedVehicleType);
       const finalFare = calculateVehicleFare(fareEstimate.totalFare, selectedVehicleType);
 
+      let pickupAddress;
+      try {
+        pickupAddress = await gpsService.reverseGeocode(currentLocation);
+      } catch (error) {
+        console.error("Reverse geocoding failed:", error);
+        pickupAddress = `${currentLocation.lat}, ${currentLocation.lng}`;
+      }
+
       const rideData = {
         userId: "current", // In real app, get from auth
-        pickupAddress: await gpsService.reverseGeocode(currentLocation),
+        pickupAddress,
         pickupLat: currentLocation.lat,
         pickupLng: currentLocation.lng,
         destinationAddress: selectedDestination.address,
@@ -145,7 +153,11 @@ export default function EnhancedBookingPanel({
         body: JSON.stringify(rideData),
       });
 
-      if (!response.ok) throw new Error("Failed to book ride");
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("Booking failed:", errorData);
+        throw new Error(errorData.message || "Failed to book ride");
+      }
       return { rideData, response: await response.json() };
     },
     onSuccess: (data) => {
