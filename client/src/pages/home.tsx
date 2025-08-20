@@ -1,30 +1,67 @@
-import { useState } from "react";
-import MapView from "@/components/map-view";
-import BookingPanel from "@/components/booking-panel";
-import LocationPicker from "@/components/location-picker";
-import RideTracking from "@/components/ride-tracking";
+import { useState, useEffect } from "react";
+import LeafletMap from "@/components/leaflet-map";
+import EnhancedBookingPanel from "@/components/enhanced-booking-panel";
+import GPSLocationPicker from "@/components/gps-location-picker";
+import LiveRideTracking from "@/components/live-ride-tracking";
 import BottomNavigation from "@/components/bottom-navigation";
 import { Button } from "@/components/ui/button";
-import { Menu, User } from "lucide-react";
+import { Menu, User, MapPin } from "lucide-react";
+import { gpsService, type Coordinates, type RouteResult } from "@/lib/gps-service";
+import { useToast } from "@/hooks/use-toast";
 import type { Location } from "@shared/schema";
 
 export default function Home() {
   const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [showRideTracking, setShowRideTracking] = useState(false);
   const [selectedDestination, setSelectedDestination] = useState<Location | null>(null);
-  const [currentLocation] = useState({
-    address: "Jl. Sudirman, Jakarta",
-    lat: -6.2088,
-    lng: 106.8456
-  });
+  const [currentLocation, setCurrentLocation] = useState<Coordinates | null>(null);
+  const [routeData, setRouteData] = useState<RouteResult | null>(null);
+  const [rideData, setRideData] = useState<any>(null);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(true);
+  const { toast } = useToast();
+
+  // Get user's current GPS location on component mount
+  useEffect(() => {
+    const getCurrentLocation = async () => {
+      try {
+        const position = await gpsService.getCurrentPosition();
+        setCurrentLocation(position);
+        toast({
+          title: "Location Found",
+          description: "Your current location has been detected",
+        });
+      } catch (error) {
+        console.error("GPS error:", error);
+        // Fallback to Jakarta coordinates if GPS fails
+        setCurrentLocation({
+          lat: -6.2088,
+          lng: 106.8456
+        });
+        toast({
+          title: "Location Notice",
+          description: "Using default location. Please enable GPS for better accuracy.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoadingLocation(false);
+      }
+    };
+
+    getCurrentLocation();
+  }, [toast]);
 
   const handleDestinationSelect = (location: Location) => {
     setSelectedDestination(location);
     setShowLocationPicker(false);
   };
 
-  const handleBookRide = () => {
+  const handleBookRide = (rideDataFromBooking: any) => {
+    setRideData(rideDataFromBooking);
     setShowRideTracking(true);
+  };
+
+  const handleRouteCalculated = (route: RouteResult) => {
+    setRouteData(route);
   };
 
   return (
@@ -42,9 +79,16 @@ export default function Home() {
           </Button>
           <div className="flex-1 mx-4">
             <p className="text-xs text-gray-500">Current Location</p>
-            <p className="text-sm font-medium text-uber-text" data-testid="text-current-location">
-              {currentLocation.address}
-            </p>
+            <div className="flex items-center">
+              {isLoadingLocation ? (
+                <div className="animate-spin w-4 h-4 border-2 border-uber-blue border-t-transparent rounded-full mr-2"></div>
+              ) : (
+                <MapPin className="h-4 w-4 text-uber-blue mr-2" />
+              )}
+              <p className="text-sm font-medium text-uber-text" data-testid="text-current-location">
+                {isLoadingLocation ? "Getting location..." : "Current Location"}
+              </p>
+            </div>
           </div>
           <Button 
             variant="outline" 
@@ -57,38 +101,44 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Map View */}
-      <MapView 
+      {/* Leaflet Map View */}
+      <LeafletMap
         currentLocation={currentLocation}
         destination={selectedDestination}
-        data-testid="map-view"
+        routeData={routeData}
+        showRoute={!!selectedDestination}
+        className="h-96"
+        data-testid="leaflet-map"
       />
 
-      {/* Booking Panel */}
-      <BookingPanel
+      {/* Enhanced Booking Panel */}
+      <EnhancedBookingPanel
         currentLocation={currentLocation}
         selectedDestination={selectedDestination}
         onDestinationClick={() => setShowLocationPicker(true)}
         onBookRide={handleBookRide}
-        data-testid="booking-panel"
+        onRouteCalculated={handleRouteCalculated}
+        data-testid="enhanced-booking-panel"
       />
 
-      {/* Location Picker Modal */}
+      {/* GPS Location Picker Modal */}
       {showLocationPicker && (
-        <LocationPicker
+        <GPSLocationPicker
           onClose={() => setShowLocationPicker(false)}
           onSelectDestination={handleDestinationSelect}
-          data-testid="location-picker"
+          currentLocation={currentLocation}
+          data-testid="gps-location-picker"
         />
       )}
 
-      {/* Ride Tracking Modal */}
+      {/* Live Ride Tracking Modal */}
       {showRideTracking && (
-        <RideTracking
+        <LiveRideTracking
           onBack={() => setShowRideTracking(false)}
           currentLocation={currentLocation}
           destination={selectedDestination}
-          data-testid="ride-tracking"
+          rideData={rideData}
+          data-testid="live-ride-tracking"
         />
       )}
 

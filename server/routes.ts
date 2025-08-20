@@ -84,27 +84,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Calculate fare estimate
+  // Calculate fare estimate with vehicle type support
   app.post("/api/fare/estimate", async (req, res) => {
     try {
-      const { distance } = req.body;
+      const { distance, vehicleType = "M" } = req.body;
       if (!distance || distance <= 0) {
         res.status(400).json({ message: "Invalid distance" });
         return;
       }
       
-      const baseFare = 60000; // First kilometer
-      const additionalKmRate = 5000; // Per additional kilometer
+      const baseFare = 60000; // First kilometer: Rp 60,000
+      const additionalKmRate = 5000; // Per additional kilometer: Rp 5,000
       const additionalKm = Math.max(0, distance - 1);
       const additionalFare = additionalKm * additionalKmRate;
       const totalFare = baseFare + additionalFare;
+      
+      // Vehicle type multipliers
+      const vehicleMultipliers = {
+        "M": 1.0,   // Medium
+        "L": 1.3,   // Large  
+        "XL": 1.6   // Extra Large
+      };
+      
+      const multiplier = vehicleMultipliers[vehicleType as keyof typeof vehicleMultipliers] || 1.0;
+      const finalFare = Math.round(totalFare * multiplier);
       
       res.json({
         distance,
         baseFare,
         additionalFare,
         totalFare,
-        additionalKm
+        additionalKm,
+        vehicleType,
+        vehicleMultiplier: multiplier,
+        finalFare
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to calculate fare" });

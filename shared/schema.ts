@@ -22,11 +22,17 @@ export const rides = pgTable("rides", {
   baseFare: integer("base_fare").notNull(),
   additionalFare: integer("additional_fare").notNull(),
   totalFare: integer("total_fare").notNull(),
+  vehicleType: text("vehicle_type").notNull().default("M"), // M, L, XL
+  vehicleMultiplier: real("vehicle_multiplier").notNull().default(1.0),
+  routeCoordinates: text("route_coordinates"), // JSON string of route coordinates
+  estimatedDuration: integer("estimated_duration"), // in minutes
   status: text("status").notNull().default("requested"), // requested, confirmed, in_progress, completed, cancelled
   driverName: text("driver_name"),
   driverVehicle: text("driver_vehicle"),
   driverLicensePlate: text("driver_license_plate"),
   driverRating: real("driver_rating"),
+  driverLat: real("driver_lat"), // Current driver position
+  driverLng: real("driver_lng"), // Current driver position
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });

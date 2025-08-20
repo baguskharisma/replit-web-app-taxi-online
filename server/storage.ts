@@ -103,6 +103,10 @@ export class MemStorage implements IStorage {
     const ride: Ride = { 
       ...insertRide, 
       id, 
+      userId: insertRide.userId || null,
+      vehicleType: insertRide.vehicleType || "M",
+      vehicleMultiplier: insertRide.vehicleMultiplier || 1.0,
+      status: insertRide.status || "requested",
       createdAt: now,
       updatedAt: now
     };
