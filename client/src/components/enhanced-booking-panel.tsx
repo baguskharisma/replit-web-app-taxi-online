@@ -12,8 +12,10 @@ interface EnhancedBookingPanelProps {
   currentLocation: Coordinates | null;
   selectedDestination?: Location | null;
   onDestinationClick: () => void;
+  onPickupClick: () => void;
   onBookRide: (rideData: any) => void;
   onRouteCalculated?: (route: RouteResult) => void;
+  selectedPickup?: Location | null;
 }
 
 interface FareEstimate {
@@ -28,8 +30,10 @@ export default function EnhancedBookingPanel({
   currentLocation, 
   selectedDestination, 
   onDestinationClick, 
+  onPickupClick,
   onBookRide,
-  onRouteCalculated
+  onRouteCalculated,
+  selectedPickup
 }: EnhancedBookingPanelProps) {
   const [selectedVehicleType, setSelectedVehicleType] = useState<string>("M");
   const [fareEstimate, setFareEstimate] = useState<FareEstimate | null>(null);
@@ -37,9 +41,11 @@ export default function EnhancedBookingPanel({
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const { toast } = useToast();
 
-  // Calculate route and fare when destination changes (with debounce)
+  // Calculate route and fare when pickup or destination changes (with debounce)
   useEffect(() => {
-    if (!currentLocation || !selectedDestination) {
+    const pickupLocation = selectedPickup ? { lat: selectedPickup.lat, lng: selectedPickup.lng } : currentLocation;
+    
+    if (!pickupLocation || !selectedDestination) {
       setRouteData(null);
       setFareEstimate(null);
       return;
@@ -55,7 +61,7 @@ export default function EnhancedBookingPanel({
       try {
         // Get route from GPS service
         const route = await gpsService.getRoute(
-          currentLocation,
+          pickupLocation,
           { lat: selectedDestination.lat, lng: selectedDestination.lng }
         );
         
@@ -85,7 +91,7 @@ export default function EnhancedBookingPanel({
 
         // Fallback to straight-line distance
         const distance = gpsService.calculateDistance(
-          currentLocation,
+          pickupLocation,
           { lat: selectedDestination.lat, lng: selectedDestination.lng }
         );
 
@@ -105,11 +111,13 @@ export default function EnhancedBookingPanel({
     };
 
     return () => clearTimeout(timeoutId);
-  }, [currentLocation?.lat, currentLocation?.lng, selectedDestination?.lat, selectedDestination?.lng]);
+  }, [selectedPickup?.lat, selectedPickup?.lng, currentLocation?.lat, currentLocation?.lng, selectedDestination?.lat, selectedDestination?.lng, onRouteCalculated]);
 
   const bookRideMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedDestination || !fareEstimate || !currentLocation) {
+      const pickupLocation = selectedPickup ? { lat: selectedPickup.lat, lng: selectedPickup.lng } : currentLocation;
+      
+      if (!selectedDestination || !fareEstimate || !pickupLocation) {
         throw new Error("Missing required data for booking");
       }
 
@@ -117,18 +125,23 @@ export default function EnhancedBookingPanel({
       const finalFare = calculateVehicleFare(fareEstimate.totalFare, selectedVehicleType);
 
       let pickupAddress;
-      try {
-        pickupAddress = await gpsService.reverseGeocode(currentLocation);
-      } catch (error) {
-        console.error("Reverse geocoding failed:", error);
-        pickupAddress = `${currentLocation.lat}, ${currentLocation.lng}`;
+      
+      if (selectedPickup) {
+        pickupAddress = selectedPickup.address;
+      } else {
+        try {
+          pickupAddress = await gpsService.reverseGeocode(currentLocation!);
+        } catch (error) {
+          console.error("Reverse geocoding failed:", error);
+          pickupAddress = `${currentLocation!.lat}, ${currentLocation!.lng}`;
+        }
       }
 
       const rideData = {
         userId: "current", // In real app, get from auth
         pickupAddress,
-        pickupLat: currentLocation.lat,
-        pickupLng: currentLocation.lng,
+        pickupLat: pickupLocation.lat,
+        pickupLng: pickupLocation.lng,
         destinationAddress: selectedDestination.address,
         destinationLat: selectedDestination.lat,
         destinationLng: selectedDestination.lng,
@@ -263,10 +276,15 @@ export default function EnhancedBookingPanel({
         <div className="space-y-3 mb-6">
           <div className="flex items-center">
             <div className="w-3 h-3 bg-uber-success rounded-full mr-4 flex-shrink-0"></div>
-            <div className="flex-1 p-4 bg-uber-bg rounded-xl">
+            <div 
+              className="flex-1 p-4 bg-uber-bg rounded-xl cursor-pointer hover:bg-gray-100 transition-colors"
+              onClick={onPickupClick}
+              data-testid="button-select-pickup"
+            >
               <p className="text-sm text-gray-500">From</p>
               <p className="font-medium text-uber-text" data-testid="text-pickup-address">
-                {currentLocation ? "Current Location" : "Select pickup location"}
+                {selectedPickup ? selectedPickup.address : 
+                 currentLocation ? "Current Location" : "Select pickup location"}
               </p>
             </div>
           </div>

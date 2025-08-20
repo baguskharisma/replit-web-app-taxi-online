@@ -12,8 +12,10 @@ import type { Location } from "@shared/schema";
 
 export default function Home() {
   const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [showPickupPicker, setShowPickupPicker] = useState(false);
   const [showRideTracking, setShowRideTracking] = useState(false);
   const [selectedDestination, setSelectedDestination] = useState<Location | null>(null);
+  const [selectedPickup, setSelectedPickup] = useState<Location | null>(null);
   const [currentLocation, setCurrentLocation] = useState<Coordinates | null>(null);
   const [routeData, setRouteData] = useState<RouteResult | null>(null);
   const [rideData, setRideData] = useState<any>(null);
@@ -53,6 +55,11 @@ export default function Home() {
   const handleDestinationSelect = (location: Location) => {
     setSelectedDestination(location);
     setShowLocationPicker(false);
+  };
+
+  const handlePickupSelect = (location: Location) => {
+    setSelectedPickup(location);
+    setShowPickupPicker(false);
   };
 
   const handleBookRide = (rideDataFromBooking: any) => {
@@ -115,19 +122,31 @@ export default function Home() {
       <EnhancedBookingPanel
         currentLocation={currentLocation}
         selectedDestination={selectedDestination}
+        selectedPickup={selectedPickup}
         onDestinationClick={() => setShowLocationPicker(true)}
+        onPickupClick={() => setShowPickupPicker(true)}
         onBookRide={handleBookRide}
         onRouteCalculated={handleRouteCalculated}
         data-testid="enhanced-booking-panel"
       />
 
-      {/* GPS Location Picker Modal */}
+      {/* GPS Location Picker Modal for Destination */}
       {showLocationPicker && (
         <GPSLocationPicker
           onClose={() => setShowLocationPicker(false)}
           onSelectDestination={handleDestinationSelect}
           currentLocation={currentLocation}
-          data-testid="gps-location-picker"
+          data-testid="gps-location-picker-destination"
+        />
+      )}
+
+      {/* GPS Location Picker Modal for Pickup */}
+      {showPickupPicker && (
+        <GPSLocationPicker
+          onClose={() => setShowPickupPicker(false)}
+          onSelectDestination={handlePickupSelect}
+          currentLocation={currentLocation}
+          data-testid="gps-location-picker-pickup"
         />
       )}
 
