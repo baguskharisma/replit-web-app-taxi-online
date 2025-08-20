@@ -146,65 +146,65 @@ class GPSService {
    * Get route between two points using OpenRouteService
    */
   async getRoute(start: Coordinates, end: Coordinates): Promise<RouteResult> {
-    // Generate a realistic road-following route with visible curves
-    console.info('Generating road-following route');
+    // Generate a route that follows realistic street grid patterns
+    console.info('Generating street-grid route');
     const distance = this.calculateDistance(start, end);
     
-    // Create many waypoints to ensure visible road-like curves
     const waypoints: Array<{ lat: number; lng: number }> = [];
-    const numPoints = Math.max(20, Math.min(50, Math.floor(distance * 8))); // Many points for smooth curves
     
-    // Calculate the direct vector
+    // Start point
+    waypoints.push({ lat: start.lat, lng: start.lng });
+    
+    // Calculate direction and distance
     const deltaLat = end.lat - start.lat;
     const deltaLng = end.lng - start.lng;
     
-    // Generate waypoints that follow realistic road patterns
-    for (let i = 0; i <= numPoints; i++) {
-      const progress = i / numPoints;
+    // Simulate following a street grid system (like Manhattan distance with some optimizations)
+    const absLat = Math.abs(deltaLat);
+    const absLng = Math.abs(deltaLng);
+    
+    // For Jakarta-like cities, create a route that follows major roads
+    if (distance > 0.5) {
+      // Longer routes: follow main arterials then turn
       
-      // Base position along direct line
-      const baseLat = start.lat + deltaLat * progress;
-      const baseLng = start.lng + deltaLng * progress;
+      // First, travel mostly in the dominant direction (follow major highway/arterial)
+      const primaryDirection = absLat > absLng ? 'lat' : 'lng';
       
-      // Add road-like curves - simulate following major streets
-      let latOffset = 0;
-      let lngOffset = 0;
-      
-      if (distance > 1) {
-        // For longer routes, simulate following a grid-like road system
-        const roadCurveIntensity = Math.min(0.01, distance * 0.002); // Scale with distance but cap it
+      if (primaryDirection === 'lat') {
+        // Travel north/south first (follow major north-south road)
+        const midLat = start.lat + deltaLat * 0.75;
+        waypoints.push({ lat: midLat, lng: start.lng });
         
-        // Primary curve following a major road
-        const roadCurve1 = Math.sin(progress * Math.PI * 1.5) * roadCurveIntensity;
+        // Then turn east/west (follow major east-west road)
+        const midLng = start.lng + deltaLng * 0.5;
+        waypoints.push({ lat: midLat, lng: midLng });
         
-        // Secondary curve for road turns and intersections
-        const roadCurve2 = Math.sin(progress * Math.PI * 3 + Math.PI/4) * roadCurveIntensity * 0.4;
+        // Final approach
+        waypoints.push({ lat: end.lat, lng: midLng });
+      } else {
+        // Travel east/west first (follow major east-west road)
+        const midLng = start.lng + deltaLng * 0.75;
+        waypoints.push({ lat: start.lat, lng: midLng });
         
-        // Add some gentle random variation to simulate real road geometry
-        const roadVariation = (Math.sin(progress * Math.PI * 7) + Math.cos(progress * Math.PI * 11)) * roadCurveIntensity * 0.2;
+        // Then turn north/south (follow major north-south road)
+        const midLat = start.lat + deltaLat * 0.5;
+        waypoints.push({ lat: midLat, lng: midLng });
         
-        // Apply offsets perpendicular to the direct route (like following parallel roads)
-        const perpFactor = 1; // Perpendicular to the direct line
-        latOffset = (roadCurve1 + roadCurve2 + roadVariation) * perpFactor;
-        lngOffset = (roadCurve1 + roadCurve2 + roadVariation) * perpFactor * 0.8;
-        
-        // Add some strategic turns to simulate major intersections
-        if (progress > 0.2 && progress < 0.3) {
-          lngOffset += roadCurveIntensity * 0.6; // Turn east/west
-        }
-        if (progress > 0.6 && progress < 0.7) {
-          latOffset += roadCurveIntensity * 0.4; // Turn north/south
-        }
+        // Final approach
+        waypoints.push({ lat: midLat, lng: end.lng });
       }
-      
-      waypoints.push({
-        lat: baseLat + latOffset,
-        lng: baseLng + lngOffset
-      });
+    } else {
+      // Shorter routes: more direct with one turn
+      const midLat = start.lat + deltaLat * 0.6;
+      const midLng = start.lng + deltaLng * 0.4;
+      waypoints.push({ lat: midLat, lng: midLng });
     }
     
-    console.log(`Generated road-following route with ${waypoints.length} waypoints for ${distance.toFixed(2)}km`);
-    console.log('Sample waypoints:', waypoints.slice(0, 3), '...', waypoints.slice(-3));
+    // Destination
+    waypoints.push({ lat: end.lat, lng: end.lng });
+    
+    console.log(`Generated street-grid route with ${waypoints.length} waypoints for ${distance.toFixed(2)}km`);
+    console.log('Route waypoints:', waypoints);
     
     // Estimate duration based on distance and typical Jakarta city driving speeds
     const estimatedDuration = distance * 2.5; // 2.5 minutes per km (accounting for traffic)
