@@ -139,7 +139,7 @@ export default function EnhancedBookingPanel({
         vehicleType: selectedVehicleType,
         vehicleMultiplier: selectedVehicle?.multiplier || 1.0,
         routeCoordinates: routeData ? JSON.stringify(routeData.coordinates) : null,
-        estimatedDuration: routeData?.duration || Math.round(fareEstimate.distance * 2), // 2 min per km fallback
+        estimatedDuration: Math.round(routeData?.duration || fareEstimate.distance * 2), // 2 min per km fallback
         status: "requested",
         driverName: "Budi Santoso",
         driverVehicle: selectedVehicle?.name || "TaxiGo Medium",
