@@ -1,0 +1,150 @@
+@import url('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0 0% 100%);
+  --foreground: hsl(51 6% 20%);
+  --card: hsl(180 6.6667% 97.0588%);
+  --card-foreground: hsl(51 6% 20%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(51 6% 20%);
+  --primary: hsl(0 0% 0%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(184 100% 29%);
+  --secondary-foreground: hsl(0 0% 100%);
+  --muted: hsl(48 3% 96%);
+  --muted-foreground: hsl(51 6% 20%);
+  --accent: hsl(50 100% 55%);
+  --accent-foreground: hsl(0 0% 0%);
+  --destructive: hsl(0 84% 60%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --border: hsl(201.4286 30.4348% 90.9804%);
+  --input: hsl(200 23.0769% 97.4510%);
+  --ring: hsl(0 0% 0%);
+  --chart-1: hsl(0 0% 0%);
+  --chart-2: hsl(184 100% 29%);
+  --chart-3: hsl(50 100% 55%);
+  --chart-4: hsl(147.1429 78.5047% 41.9608%);
+  --chart-5: hsl(341.4894 75.2000% 50.9804%);
+  --sidebar: hsl(180 6.6667% 97.0588%);
+  --sidebar-foreground: hsl(51 6% 20%);
+  --sidebar-primary: hsl(0 0% 0%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(50 100% 55%);
+  --sidebar-accent-foreground: hsl(0 0% 0%);
+  --sidebar-border: hsl(205.0000 25.0000% 90.5882%);
+  --sidebar-ring: hsl(0 0% 0%);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', Roboto, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: Menlo, monospace;
+  --radius: 0.75rem;
+  --uber-black: hsl(0 0% 0%);
+  --uber-blue: hsl(184 100% 29%);
+  --uber-bg: hsl(48 3% 96%);
+  --uber-text: hsl(51 6% 20%);
+  --uber-success: hsl(159 90% 33%);
+  --uber-accent: hsl(50 100% 55%);
+}
+
+.dark {
+  --background: hsl(0 0% 0%);
+  --foreground: hsl(200 6.6667% 91.1765%);
+  --card: hsl(228 9.8039% 10%);
+  --card-foreground: hsl(0 0% 85.0980%);
+  --popover: hsl(0 0% 0%);
+  --popover-foreground: hsl(200 6.6667% 91.1765%);
+  --primary: hsl(0 0% 100%);
+  --primary-foreground: hsl(0 0% 0%);
+  --secondary: hsl(184 100% 29%);
+  --secondary-foreground: hsl(0 0% 100%);
+  --muted: hsl(0 0% 9.4118%);
+  --muted-foreground: hsl(210 3.3898% 46.2745%);
+  --accent: hsl(50 100% 55%);
+  --accent-foreground: hsl(0 0% 0%);
+  --destructive: hsl(0 84% 60%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --border: hsl(210 5.2632% 14.9020%);
+  --input: hsl(207.6923 27.6596% 18.4314%);
+  --ring: hsl(0 0% 100%);
+  --sidebar: hsl(228 9.8039% 10%);
+  --sidebar-foreground: hsl(0 0% 85.0980%);
+  --sidebar-primary: hsl(0 0% 100%);
+  --sidebar-primary-foreground: hsl(0 0% 0%);
+  --sidebar-accent: hsl(50 100% 55%);
+  --sidebar-accent-foreground: hsl(0 0% 0%);
+  --sidebar-border: hsl(205.7143 15.7895% 26.0784%);
+  --sidebar-ring: hsl(0 0% 100%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .uber-black {
+    color: var(--uber-black);
+  }
+  .bg-uber-black {
+    background-color: var(--uber-black);
+  }
+  .uber-blue {
+    color: var(--uber-blue);
+  }
+  .bg-uber-blue {
+    background-color: var(--uber-blue);
+  }
+  .uber-bg {
+    color: var(--uber-bg);
+  }
+  .bg-uber-bg {
+    background-color: var(--uber-bg);
+  }
+  .uber-text {
+    color: var(--uber-text);
+  }
+  .text-uber-text {
+    color: var(--uber-text);
+  }
+  .uber-success {
+    color: var(--uber-success);
+  }
+  .bg-uber-success {
+    background-color: var(--uber-success);
+  }
+  .text-uber-success {
+    color: var(--uber-success);
+  }
+  .uber-accent {
+    color: var(--uber-accent);
+  }
+  .bg-uber-accent {
+    background-color: var(--uber-accent);
+  }
+  .text-uber-accent {
+    color: var(--uber-accent);
+  }
+  .border-uber-blue {
+    border-color: var(--uber-blue);
+  }
+}
+
+/* Leaflet map container */
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+
+/* Mobile-first adjustments */
+@media (max-width: 640px) {
+  .max-w-sm {
+    margin: 0 auto;
+  }
+}
