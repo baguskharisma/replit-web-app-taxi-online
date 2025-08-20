@@ -71,7 +71,7 @@ export default function LeafletMap({
     markersRef.current = {};
 
     // Add current location marker
-    if (currentLocation) {
+    if (currentLocation && typeof currentLocation.lat === 'number' && typeof currentLocation.lng === 'number') {
       const currentMarker = L.marker([currentLocation.lat, currentLocation.lng])
         .bindPopup('Your Location')
         .addTo(map);
@@ -82,15 +82,15 @@ export default function LeafletMap({
     }
 
     // Add destination marker
-    if (destination) {
+    if (destination && typeof destination.lat === 'number' && typeof destination.lng === 'number') {
       const destMarker = L.marker([destination.lat, destination.lng])
-        .bindPopup(destination.address)
+        .bindPopup(destination.address || 'Destination')
         .addTo(map);
       markersRef.current.destination = destMarker;
     }
 
     // Add driver marker
-    if (driverLocation) {
+    if (driverLocation && typeof driverLocation.lat === 'number' && typeof driverLocation.lng === 'number') {
       const driverIcon = L.icon({
         iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
         iconSize: [25, 41],
@@ -126,17 +126,25 @@ export default function LeafletMap({
     }
 
     // Add new route
-    if (routeData && showRoute && routeData.coordinates) {
-      const coordinates: [number, number][] = routeData.coordinates.map(coord => [coord[1], coord[0]]);
-      
-      routeLayerRef.current = L.polyline(coordinates, {
-        color: '#00D4AA',
-        weight: 5,
-        opacity: 0.8
-      }).addTo(map);
+    if (routeData && showRoute && routeData.coordinates && Array.isArray(routeData.coordinates) && routeData.coordinates.length > 0) {
+      try {
+        const coordinates: [number, number][] = routeData.coordinates
+          .filter(coord => coord && Array.isArray(coord) && coord.length >= 2)
+          .map(coord => [coord[1], coord[0]]);
+        
+        if (coordinates.length > 1) {
+          routeLayerRef.current = L.polyline(coordinates, {
+            color: '#00D4AA',
+            weight: 5,
+            opacity: 0.8
+          }).addTo(map);
 
-      // Fit bounds to show the entire route
-      map.fitBounds(routeLayerRef.current.getBounds().pad(0.1));
+          // Fit bounds to show the entire route
+          map.fitBounds(routeLayerRef.current.getBounds().pad(0.1));
+        }
+      } catch (error) {
+        console.error('Error rendering route:', error);
+      }
     }
   }, [routeData, showRoute]);
 
