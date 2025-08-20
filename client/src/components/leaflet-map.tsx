@@ -129,12 +129,12 @@ export default function LeafletMap({
     if (routeData && showRoute && routeData.coordinates && Array.isArray(routeData.coordinates) && routeData.coordinates.length > 0) {
       try {
         const coordinates: [number, number][] = routeData.coordinates
-          .filter(coord => coord && Array.isArray(coord) && coord.length >= 2)
-          .map(coord => [coord[1], coord[0]]);
+          .filter(coord => coord && typeof coord.lat === 'number' && typeof coord.lng === 'number')
+          .map(coord => [coord.lat, coord.lng]);
         
         if (coordinates.length > 1) {
           routeLayerRef.current = L.polyline(coordinates, {
-            color: '#00D4AA',
+            color: '#2563eb',
             weight: 5,
             opacity: 0.8
           }).addTo(map);

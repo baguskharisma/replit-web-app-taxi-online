@@ -37,13 +37,18 @@ export default function EnhancedBookingPanel({
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const { toast } = useToast();
 
-  // Calculate route and fare when destination changes
+  // Calculate route and fare when destination changes (with debounce)
   useEffect(() => {
     if (!currentLocation || !selectedDestination) {
       setRouteData(null);
       setFareEstimate(null);
       return;
     }
+
+    // Debounce to prevent excessive API calls
+    const timeoutId = setTimeout(() => {
+      calculateRoute();
+    }, 500);
 
     const calculateRoute = async () => {
       setIsCalculatingRoute(true);
@@ -99,8 +104,8 @@ export default function EnhancedBookingPanel({
       }
     };
 
-    calculateRoute();
-  }, [currentLocation, selectedDestination, onRouteCalculated, toast]);
+    return () => clearTimeout(timeoutId);
+  }, [currentLocation?.lat, currentLocation?.lng, selectedDestination?.lat, selectedDestination?.lng]);
 
   const bookRideMutation = useMutation({
     mutationFn: async () => {
