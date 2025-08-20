@@ -189,11 +189,14 @@ export default function LeafletMap({
           .map(coord => [coord.lat, coord.lng]);
         
         if (coordinates.length > 1) {
+          console.log('Creating polyline with coordinates:', coordinates.length, 'points');
+          console.log('Coordinate sample:', coordinates.slice(0, 5));
+          
           routeLayerRef.current = L.polyline(coordinates, {
-            color: '#1e40af', // Professional blue color
-            weight: 5,
-            opacity: 0.8,
-            smoothFactor: 2.0, // Higher smoothing for cleaner curves
+            color: '#2563eb', // Bright blue for visibility
+            weight: 6,
+            opacity: 0.9,
+            smoothFactor: 0.5, // Lower smoothing to preserve curve details
             lineCap: 'round',
             lineJoin: 'round'
           }).addTo(map);
