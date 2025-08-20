@@ -56,80 +56,118 @@ export default function LeafletMap({
       maxZoom: 19,
     }).addTo(map);
 
-    // Add map click handler
-    if (onMapClick) {
-      map.on('click', (e) => {
-        if (mapClickMode) {
-          const coords = { lat: e.latlng.lat, lng: e.latlng.lng };
-          onMapClick(coords, mapClickMode);
-        }
-      });
-    }
-
     mapInstanceRef.current = map;
 
     return () => {
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
+        markersRef.current = {};
       }
+    };
+  }, []);
+
+  // Handle map click events separately 
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !onMapClick) return;
+
+    const handleMapClick = (e: L.LeafletMouseEvent) => {
+      if (mapClickMode) {
+        const coords = { lat: e.latlng.lat, lng: e.latlng.lng };
+        onMapClick(coords, mapClickMode);
+      }
+    };
+
+    map.on('click', handleMapClick);
+
+    return () => {
+      map.off('click', handleMapClick);
     };
   }, [onMapClick, mapClickMode]);
 
   // Update markers when locations change
   useEffect(() => {
-    if (!mapInstanceRef.current) return;
-
     const map = mapInstanceRef.current;
-    
-    // Clear existing markers
-    Object.values(markersRef.current).forEach(marker => marker.remove());
+    if (!map) return;
+
+    // Clear existing markers safely
+    Object.values(markersRef.current).forEach(marker => {
+      if (marker && map.hasLayer(marker)) {
+        map.removeLayer(marker);
+      }
+    });
     markersRef.current = {};
 
     // Add pickup location marker (either selected pickup or current location)
     const pickupLocation = selectedPickup ? { lat: selectedPickup.lat, lng: selectedPickup.lng } : currentLocation;
     
     if (pickupLocation && typeof pickupLocation.lat === 'number' && typeof pickupLocation.lng === 'number') {
-      const pickupMarker = L.marker([pickupLocation.lat, pickupLocation.lng])
-        .bindPopup(selectedPickup ? `Pickup: ${selectedPickup.address}` : 'Your Location')
-        .addTo(map);
-      markersRef.current.pickup = pickupMarker;
-      
-      // Center map on pickup location
-      map.setView([pickupLocation.lat, pickupLocation.lng], 13);
+      try {
+        const pickupMarker = L.marker([pickupLocation.lat, pickupLocation.lng])
+          .bindPopup(selectedPickup ? `Pickup: ${selectedPickup.address}` : 'Your Location')
+          .addTo(map);
+        markersRef.current.pickup = pickupMarker;
+        
+        // Center map on pickup location only if it's significantly different
+        const currentCenter = map.getCenter();
+        const distance = map.distance(currentCenter, [pickupLocation.lat, pickupLocation.lng]);
+        if (distance > 1000) { // Only recenter if more than 1km away
+          map.setView([pickupLocation.lat, pickupLocation.lng], 13);
+        }
+      } catch (error) {
+        console.error("Error adding pickup marker:", error);
+      }
     }
 
     // Add destination marker
     if (destination && typeof destination.lat === 'number' && typeof destination.lng === 'number') {
-      const destMarker = L.marker([destination.lat, destination.lng])
-        .bindPopup(destination.address || 'Destination')
-        .addTo(map);
-      markersRef.current.destination = destMarker;
+      try {
+        const destMarker = L.marker([destination.lat, destination.lng])
+          .bindPopup(destination.address || 'Destination')
+          .addTo(map);
+        markersRef.current.destination = destMarker;
+      } catch (error) {
+        console.error("Error adding destination marker:", error);
+      }
     }
 
     // Add driver marker
     if (driverLocation && typeof driverLocation.lat === 'number' && typeof driverLocation.lng === 'number') {
-      const driverIcon = L.icon({
-        iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        className: 'driver-marker'
-      });
-      
-      const driverMarker = L.marker([driverLocation.lat, driverLocation.lng], { icon: driverIcon })
-        .bindPopup('Driver')
-        .addTo(map);
-      markersRef.current.driver = driverMarker;
+      try {
+        const driverIcon = L.icon({
+          iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
+          iconSize: [25, 41],
+          iconAnchor: [12, 41],
+          popupAnchor: [1, -34],
+          className: 'driver-marker'
+        });
+        
+        const driverMarker = L.marker([driverLocation.lat, driverLocation.lng], { icon: driverIcon })
+          .bindPopup('Driver')
+          .addTo(map);
+        markersRef.current.driver = driverMarker;
+      } catch (error) {
+        console.error("Error adding driver marker:", error);
+      }
     }
 
     // Fit bounds if we have multiple locations
-    const markers = Object.values(markersRef.current);
+    const markers = Object.values(markersRef.current).filter(marker => marker && map.hasLayer(marker));
     if (markers.length > 1) {
-      const group = new L.FeatureGroup(markers);
-      map.fitBounds(group.getBounds().pad(0.1));
+      try {
+        const group = new L.FeatureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.1));
+      } catch (error) {
+        console.error("Error fitting bounds:", error);
+      }
     }
-  }, [currentLocation, destination, driverLocation, selectedPickup]);
+  }, [
+    currentLocation ? `${currentLocation.lat},${currentLocation.lng}` : null,
+    destination ? `${destination.lat},${destination.lng}` : null,
+    driverLocation ? `${driverLocation.lat},${driverLocation.lng}` : null,
+    selectedPickup ? `${selectedPickup.lat},${selectedPickup.lng}` : null
+  ]);
 
   // Update route when route data changes
   useEffect(() => {

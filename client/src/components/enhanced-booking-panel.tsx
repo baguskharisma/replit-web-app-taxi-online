@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Car, MapPin, Clock, Route } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,9 +39,10 @@ export default function EnhancedBookingPanel({
   const [fareEstimate, setFareEstimate] = useState<FareEstimate | null>(null);
   const [routeData, setRouteData] = useState<RouteResult | null>(null);
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
+  const lastRouteCalculationRef = useRef<string>("");
   const { toast } = useToast();
 
-  // Calculate route and fare when pickup or destination changes (with debounce)
+  // Calculate route and fare when pickup or destination changes (with proper debounce)
   useEffect(() => {
     const pickupLocation = selectedPickup ? { lat: selectedPickup.lat, lng: selectedPickup.lng } : currentLocation;
     
@@ -54,6 +55,14 @@ export default function EnhancedBookingPanel({
     // Only calculate if we have valid coordinates
     if (typeof pickupLocation.lat !== 'number' || typeof pickupLocation.lng !== 'number' ||
         typeof selectedDestination.lat !== 'number' || typeof selectedDestination.lng !== 'number') {
+      return;
+    }
+
+    // Create a stable key for the current route to prevent duplicate calculations
+    const routeKey = `${pickupLocation.lat.toFixed(4)},${pickupLocation.lng.toFixed(4)}-${selectedDestination.lat.toFixed(4)},${selectedDestination.lng.toFixed(4)}`;
+
+    // Skip if we've already calculated this exact route
+    if (lastRouteCalculationRef.current === routeKey) {
       return;
     }
 
@@ -81,6 +90,7 @@ export default function EnhancedBookingPanel({
         if (response.ok) {
           const fare = await response.json();
           setFareEstimate(fare);
+          lastRouteCalculationRef.current = routeKey; // Mark this route as calculated
         }
       } catch (error) {
         console.error("Route calculation error:", error);
@@ -105,16 +115,21 @@ export default function EnhancedBookingPanel({
         if (response.ok) {
           const fare = await response.json();
           setFareEstimate(fare);
+          lastRouteCalculationRef.current = routeKey; // Mark this route as calculated
         }
       } finally {
         setIsCalculatingRoute(false);
       }
     };
 
-    // Debounce to prevent excessive API calls
-    const timeoutId = setTimeout(calculateRoute, 1000);
+    // Debounce to prevent excessive API calls - only calculate once per route change
+    const timeoutId = setTimeout(calculateRoute, 2000);
     return () => clearTimeout(timeoutId);
-  }, [selectedPickup?.lat, selectedPickup?.lng, currentLocation?.lat, currentLocation?.lng, selectedDestination?.lat, selectedDestination?.lng, onRouteCalculated]);
+  }, [
+    selectedPickup?.id, 
+    selectedDestination?.id, 
+    currentLocation ? `${currentLocation.lat.toFixed(4)},${currentLocation.lng.toFixed(4)}` : null
+  ]);
 
   const bookRideMutation = useMutation({
     mutationFn: async () => {
