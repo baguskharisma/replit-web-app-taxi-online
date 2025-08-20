@@ -146,26 +146,48 @@ class GPSService {
    * Get route between two points using OpenRouteService
    */
   async getRoute(start: Coordinates, end: Coordinates): Promise<RouteResult> {
-    // First fallback: Generate a realistic curved route using waypoints (avoiding external APIs)
+    // Generate a realistic curved route using waypoints (avoiding external APIs)
     console.info('Using intelligent fallback routing');
     const distance = this.calculateDistance(start, end);
     
     // Generate intermediate waypoints for a more realistic route
     const waypoints: Array<{ lat: number; lng: number }> = [];
-    const steps = Math.max(3, Math.min(10, Math.floor(distance))); // 3-10 waypoints based on distance
+    const steps = Math.max(8, Math.min(15, Math.floor(distance * 3))); // More waypoints for smoother curves
+    
+    // Calculate perpendicular direction for curve offset
+    const deltaLat = end.lat - start.lat;
+    const deltaLng = end.lng - start.lng;
+    const perpLat = -deltaLng; // Perpendicular direction
+    const perpLng = deltaLat;
+    const perpLength = Math.sqrt(perpLat * perpLat + perpLng * perpLng);
+    const perpUnitLat = perpLength > 0 ? perpLat / perpLength : 0;
+    const perpUnitLng = perpLength > 0 ? perpLng / perpLength : 0;
     
     for (let i = 0; i <= steps; i++) {
       const progress = i / steps;
       
-      // Add some curvature to make the route more realistic (following road patterns)
-      const latOffset = Math.sin(progress * Math.PI) * 0.001 * Math.min(distance, 5);
-      const lngOffset = Math.cos(progress * Math.PI * 2) * 0.0008 * Math.min(distance, 5);
+      // Create a more pronounced curve using a combination of sine waves
+      const curveIntensity = 0.003 * Math.min(distance, 8); // Increase curve intensity
+      const mainCurve = Math.sin(progress * Math.PI) * curveIntensity;
+      const secondaryCurve = Math.sin(progress * Math.PI * 2) * curveIntensity * 0.3;
+      const totalCurveOffset = mainCurve + secondaryCurve;
       
-      const lat = start.lat + (end.lat - start.lat) * progress + latOffset;
-      const lng = start.lng + (end.lng - start.lng) * progress + lngOffset;
+      // Add some randomness to simulate real road patterns
+      const randomOffset = (Math.sin(progress * Math.PI * 7) + Math.cos(progress * Math.PI * 11)) * curveIntensity * 0.2;
+      
+      const baseLat = start.lat + (end.lat - start.lat) * progress;
+      const baseLng = start.lng + (end.lng - start.lng) * progress;
+      
+      // Apply curve offset perpendicular to the direct route
+      const lat = baseLat + perpUnitLat * (totalCurveOffset + randomOffset);
+      const lng = baseLng + perpUnitLng * (totalCurveOffset + randomOffset);
       
       waypoints.push({ lat, lng });
     }
+    
+    // Log the generated route for debugging
+    console.log(`Generated route with ${waypoints.length} waypoints for ${distance.toFixed(2)}km:`, 
+      waypoints.slice(0, 3), '...', waypoints.slice(-2));
     
     // Estimate duration based on distance and typical Jakarta city driving speeds
     const estimatedDuration = distance * 2.5; // 2.5 minutes per km (accounting for traffic)
