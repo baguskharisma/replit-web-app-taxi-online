@@ -1,0 +1,11 @@
+    services:
+      osrm:
+        networks:
+          - main
+      client:
+        networks:
+          - main
+
+    networks:
+      main:
+        driver: bridge

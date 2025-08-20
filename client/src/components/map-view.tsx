@@ -15,10 +15,38 @@ interface MapViewProps {
 export default function MapView({ currentLocation, destination }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    // In a real app, initialize Leaflet map here
-    // For now, we'll use a mock implementation
-  }, []);
+  // useEffect(() => {
+  //   // In a real app, initialize Leaflet map here
+  //   // For now, we'll use a mock implementation
+  // }, []);
+  useEffect(() => { 
+    if (start && end) {
+      const calculateRoute = async () => {
+        try {
+          const route = await gpsService.getRoute(start, end);
+          const coordinates = route.coordinates.map(c => [c.lat, c.lng]);
+
+          if (routeLine) {
+            map.removeLayer(routeLine);
+          }
+
+          const newRouteLine = L.polyline(coordinates, {
+            color: '#2563eb',
+            weight: 4,
+            lineJoin: 'round'
+          }).addTo(map);
+
+          setRouteLine(newRouteLine);
+          map.fitBounds(newRouteLine.getBounds());
+
+        } catch (error) {
+          // Error handling
+        }
+      };
+
+      calculateRoute();
+    }
+  }, [start, end]);
 
   return (
     <div className="relative h-96 bg-gray-300" data-testid="map-container">
