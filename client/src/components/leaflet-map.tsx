@@ -188,16 +188,12 @@ export default function LeafletMap({
           .filter(coord => coord && typeof coord.lat === 'number' && typeof coord.lng === 'number')
           .map(coord => [coord.lat, coord.lng]);
         
-        console.log('Rendering route with coordinates:', coordinates.length, 'points');
-        console.log('First few coordinates:', coordinates.slice(0, 3));
-        console.log('Last few coordinates:', coordinates.slice(-3));
-        
         if (coordinates.length > 1) {
           routeLayerRef.current = L.polyline(coordinates, {
-            color: '#0066cc',
-            weight: 6,
-            opacity: 0.9,
-            smoothFactor: 1.0,
+            color: '#1e40af', // Professional blue color
+            weight: 5,
+            opacity: 0.8,
+            smoothFactor: 2.0, // Higher smoothing for cleaner curves
             lineCap: 'round',
             lineJoin: 'round'
           }).addTo(map);

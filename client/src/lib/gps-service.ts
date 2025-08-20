@@ -146,48 +146,59 @@ class GPSService {
    * Get route between two points using OpenRouteService
    */
   async getRoute(start: Coordinates, end: Coordinates): Promise<RouteResult> {
-    // Generate a realistic curved route using waypoints (avoiding external APIs)
-    console.info('Using intelligent fallback routing');
+    // Generate a realistic navigation route (avoiding external APIs)
+    console.info('Generating navigation route');
     const distance = this.calculateDistance(start, end);
     
-    // Generate intermediate waypoints for a more realistic route
+    // Create a route that follows typical city driving patterns
     const waypoints: Array<{ lat: number; lng: number }> = [];
-    const steps = Math.max(8, Math.min(15, Math.floor(distance * 3))); // More waypoints for smoother curves
     
-    // Calculate perpendicular direction for curve offset
-    const deltaLat = end.lat - start.lat;
-    const deltaLng = end.lng - start.lng;
-    const perpLat = -deltaLng; // Perpendicular direction
-    const perpLng = deltaLat;
-    const perpLength = Math.sqrt(perpLat * perpLat + perpLng * perpLng);
-    const perpUnitLat = perpLength > 0 ? perpLat / perpLength : 0;
-    const perpUnitLng = perpLength > 0 ? perpLng / perpLength : 0;
+    // For short distances (< 2km), use mostly direct route with minimal curves
+    // For longer distances, simulate following major roads with strategic turns
+    const isShortDistance = distance < 2;
+    const segments = isShortDistance ? 3 : Math.max(4, Math.min(8, Math.ceil(distance / 2)));
     
-    for (let i = 0; i <= steps; i++) {
-      const progress = i / steps;
+    // Add starting point
+    waypoints.push({ lat: start.lat, lng: start.lng });
+    
+    if (!isShortDistance) {
+      // For longer routes, simulate following major roads
+      const deltaLat = end.lat - start.lat;
+      const deltaLng = end.lng - start.lng;
       
-      // Create a more pronounced curve using a combination of sine waves
-      const curveIntensity = 0.003 * Math.min(distance, 8); // Increase curve intensity
-      const mainCurve = Math.sin(progress * Math.PI) * curveIntensity;
-      const secondaryCurve = Math.sin(progress * Math.PI * 2) * curveIntensity * 0.3;
-      const totalCurveOffset = mainCurve + secondaryCurve;
+      // First segment: move mostly in one direction (follow major road)
+      const firstTurnPoint = {
+        lat: start.lat + deltaLat * 0.3,
+        lng: start.lng + deltaLng * 0.1,
+      };
+      waypoints.push(firstTurnPoint);
       
-      // Add some randomness to simulate real road patterns
-      const randomOffset = (Math.sin(progress * Math.PI * 7) + Math.cos(progress * Math.PI * 11)) * curveIntensity * 0.2;
+      // Middle segment: adjust course (simulate turning onto another major road)
+      const middlePoint = {
+        lat: start.lat + deltaLat * 0.6,
+        lng: start.lng + deltaLng * 0.4,
+      };
+      waypoints.push(middlePoint);
       
-      const baseLat = start.lat + (end.lat - start.lat) * progress;
-      const baseLng = start.lng + (end.lng - start.lng) * progress;
-      
-      // Apply curve offset perpendicular to the direct route
-      const lat = baseLat + perpUnitLat * (totalCurveOffset + randomOffset);
-      const lng = baseLng + perpUnitLng * (totalCurveOffset + randomOffset);
-      
-      waypoints.push({ lat, lng });
+      // Second turn: approach destination area
+      const secondTurnPoint = {
+        lat: start.lat + deltaLat * 0.8,
+        lng: start.lng + deltaLng * 0.7,
+      };
+      waypoints.push(secondTurnPoint);
+    } else {
+      // For short distances, add one subtle curve point
+      const midPoint = {
+        lat: start.lat + (end.lat - start.lat) * 0.5,
+        lng: start.lng + (end.lng - start.lng) * 0.5,
+      };
+      waypoints.push(midPoint);
     }
     
-    // Log the generated route for debugging
-    console.log(`Generated route with ${waypoints.length} waypoints for ${distance.toFixed(2)}km:`, 
-      waypoints.slice(0, 3), '...', waypoints.slice(-2));
+    // Add destination
+    waypoints.push({ lat: end.lat, lng: end.lng });
+    
+    console.log(`Generated ${isShortDistance ? 'direct' : 'navigation'} route with ${waypoints.length} waypoints for ${distance.toFixed(2)}km`);
     
     // Estimate duration based on distance and typical Jakarta city driving speeds
     const estimatedDuration = distance * 2.5; // 2.5 minutes per km (accounting for traffic)
