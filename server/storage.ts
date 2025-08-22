@@ -5,12 +5,12 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  
+
   getRide(id: string): Promise<Ride | undefined>;
   getRidesByUserId(userId: string): Promise<Ride[]>;
   createRide(ride: InsertRide): Promise<Ride>;
   updateRide(id: string, updates: Partial<Ride>): Promise<Ride | undefined>;
-  
+
   getLocations(): Promise<Location[]>;
   getLocationsByCategory(category: string): Promise<Location[]>;
   createLocation(location: InsertLocation): Promise<Location>;
@@ -25,7 +25,7 @@ export class MemStorage implements IStorage {
     this.users = new Map();
     this.rides = new Map();
     this.locations = new Map();
-    
+
     // Initialize with popular destinations
     this.initializeLocations();
   }
@@ -117,7 +117,7 @@ export class MemStorage implements IStorage {
   async updateRide(id: string, updates: Partial<Ride>): Promise<Ride | undefined> {
     const ride = this.rides.get(id);
     if (!ride) return undefined;
-    
+
     const updatedRide = { 
       ...ride, 
       ...updates, 

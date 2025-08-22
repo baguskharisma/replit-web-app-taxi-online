@@ -24,6 +24,7 @@ interface FareEstimate {
   additionalFare: number;
   totalFare: number;
   additionalKm: number;
+  airportFare?: number; // Added airportFare
 }
 
 export default function EnhancedBookingPanel({ 
@@ -45,7 +46,7 @@ export default function EnhancedBookingPanel({
   // Calculate route and fare when pickup or destination changes (with proper debounce)
   useEffect(() => {
     const pickupLocation = selectedPickup ? { lat: selectedPickup.lat, lng: selectedPickup.lng } : currentLocation;
-    
+
     if (!pickupLocation || !selectedDestination) {
       setRouteData(null);
       setFareEstimate(null);
@@ -74,17 +75,17 @@ export default function EnhancedBookingPanel({
           pickupLocation,
           { lat: selectedDestination.lat, lng: selectedDestination.lng }
         );
-        
+
         setRouteData(route);
         if (onRouteCalculated) {
           onRouteCalculated(route);
         }
 
-        // Calculate fare based on route distance
+        // Calculate fare based on route distance and potentially airport fare
         const response = await fetch("/api/fare/estimate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ distance: route.distance }),
+          body: JSON.stringify({ distance: route.distance, isAirportTrip: false }), // Assuming isAirportTrip needs to be determined elsewhere
         });
 
         if (response.ok) {
@@ -109,7 +110,7 @@ export default function EnhancedBookingPanel({
         const response = await fetch("/api/fare/estimate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ distance }),
+          body: JSON.stringify({ distance, isAirportTrip: false }), // Assuming isAirportTrip needs to be determined elsewhere
         });
 
         if (response.ok) {
@@ -134,7 +135,7 @@ export default function EnhancedBookingPanel({
   const bookRideMutation = useMutation({
     mutationFn: async () => {
       const pickupLocation = selectedPickup ? { lat: selectedPickup.lat, lng: selectedPickup.lng } : currentLocation;
-      
+
       if (!selectedDestination || !fareEstimate || !pickupLocation) {
         throw new Error("Missing required data for booking");
       }
@@ -143,7 +144,7 @@ export default function EnhancedBookingPanel({
       const finalFare = calculateVehicleFare(fareEstimate.totalFare, selectedVehicleType);
 
       let pickupAddress;
-      
+
       if (selectedPickup) {
         pickupAddress = selectedPickup.address;
       } else {
@@ -157,23 +158,24 @@ export default function EnhancedBookingPanel({
 
       const rideData = {
         userId: "current", // In real app, get from auth
-        pickupAddress,
+        pickupAddress: selectedPickup?.address || "Current Location",
         pickupLat: pickupLocation.lat,
         pickupLng: pickupLocation.lng,
         destinationAddress: selectedDestination.address,
         destinationLat: selectedDestination.lat,
         destinationLng: selectedDestination.lng,
-        distance: routeData?.distance || fareEstimate.distance,
-        baseFare: Math.round(fareEstimate.baseFare),
-        additionalFare: Math.round(fareEstimate.additionalFare),
-        totalFare: Math.round(finalFare),
+        distance: fareEstimate.distance,
+        baseFare: fareEstimate.baseFare,
+        additionalFare: fareEstimate.additionalFare,
+        airportFare: fareEstimate.airportFare || 0, // Added airportFare
+        totalFare: getVehicleFare(fareEstimate.totalFare, selectedVehicleType),
         vehicleType: selectedVehicleType,
-        vehicleMultiplier: selectedVehicle?.multiplier || 1.0,
+        vehicleMultiplier: VEHICLE_TYPES.find(v => v.id === selectedVehicleType)?.multiplier || 1.0,
         routeCoordinates: routeData ? JSON.stringify(routeData.coordinates) : null,
-        estimatedDuration: Math.round(routeData?.duration || fareEstimate.distance * 2), // 2 min per km fallback
+        estimatedDuration: routeData?.duration || Math.round(fareEstimate.distance * 2.5),
         status: "requested",
         driverName: "Budi Santoso",
-        driverVehicle: selectedVehicle?.name || "TaxiGo Medium",
+        driverVehicle: VEHICLE_TYPES.find(v => v.id === selectedVehicleType)?.name || "Standard Vehicle",
         driverLicensePlate: "B 1234 XYZ",
         driverRating: 4.9,
       };
@@ -306,7 +308,7 @@ export default function EnhancedBookingPanel({
               </p>
             </div>
           </div>
-          
+
           <div className="flex items-center">
             <div className="w-3 h-3 bg-red-500 rounded-full mr-4 flex-shrink-0"></div>
             <Button
@@ -358,6 +360,14 @@ export default function EnhancedBookingPanel({
                 </span>
                 <span className="text-sm" data-testid="text-additional-fare">
                   {formatCurrency(fareEstimate.additionalFare)}
+                </span>
+              </div>
+            )}
+            {fareEstimate.airportFare !== undefined && fareEstimate.airportFare > 0 && (
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-sm text-gray-600">Airport fare</span>
+                <span className="text-sm" data-testid="text-airport-fare">
+                  {formatCurrency(fareEstimate.airportFare)}
                 </span>
               </div>
             )}

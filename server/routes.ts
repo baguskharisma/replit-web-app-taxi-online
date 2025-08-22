@@ -89,7 +89,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Calculate fare estimate with vehicle type support
   app.post("/api/fare/estimate", async (req, res) => {
     try {
-      const { distance, vehicleType = "M" } = req.body;
+      const { distance, vehicleType = "M", pickupAddress = "", destinationAddress = "" } = req.body;
       if (!distance || distance <= 0) {
         res.status(400).json({ message: "Invalid distance" });
         return;
@@ -97,9 +97,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const baseFare = 60000; // First kilometer: Rp 60,000
       const additionalKmRate = 5000; // Per additional kilometer: Rp 5,000
+      const airportFare = 5000; // Airport surcharge: Rp 5,000
       const additionalKm = Math.max(0, distance - 1);
       const additionalFare = additionalKm * additionalKmRate;
-      const totalFare = baseFare + additionalFare;
+      
+      // Check if pickup or destination involves airport
+      const isAirportTrip = pickupAddress.toLowerCase().includes('airport') || 
+                           pickupAddress.toLowerCase().includes('soekarno') ||
+                           pickupAddress.toLowerCase().includes('hatta') ||
+                           destinationAddress.toLowerCase().includes('airport') ||
+                           destinationAddress.toLowerCase().includes('soekarno') ||
+                           destinationAddress.toLowerCase().includes('hatta');
+      
+      const appliedAirportFare = isAirportTrip ? airportFare : 0;
+      const totalFare = baseFare + additionalFare + appliedAirportFare;
       
       // Vehicle type multipliers
       const vehicleMultipliers = {
@@ -115,11 +126,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         distance,
         baseFare,
         additionalFare,
+        airportFare: appliedAirportFare,
         totalFare,
         additionalKm,
         vehicleType,
         vehicleMultiplier: multiplier,
-        finalFare
+        finalFare,
+        isAirportTrip
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to calculate fare" });

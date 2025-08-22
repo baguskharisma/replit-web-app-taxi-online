@@ -19,8 +19,9 @@ export const rides = pgTable("rides", {
   destinationLat: real("destination_lat").notNull(),
   destinationLng: real("destination_lng").notNull(),
   distance: real("distance").notNull(),
-  baseFare: integer("base_fare").notNull(),
-  additionalFare: integer("additional_fare").notNull(),
+  baseFare: integer("base_fare").notNull(), // Rp 60,000
+  additionalFare: integer("additional_fare").notNull(), // Rp 5,000/km
+  airportFare: integer("airport_fare").notNull().default(0), // Rp 5,000
   totalFare: integer("total_fare").notNull(),
   vehicleType: text("vehicle_type").notNull().default("M"), // M, L, XL
   vehicleMultiplier: real("vehicle_multiplier").notNull().default(1.0),
@@ -52,14 +53,16 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
 });
 
-export const insertRideSchema = createInsertSchema(rides).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertLocationSchema = createInsertSchema(locations).omit({
-  id: true,
+export const insertRideSchema = createInsertSchema(rides, {
+  pickupLat: z.number(),
+  pickupLng: z.number(),
+  destinationLat: z.number(),
+  destinationLng: z.number(),
+  distance: z.number().positive(),
+  baseFare: z.number().int().positive(),
+  additionalFare: z.number().int().min(0),
+  airportFare: z.number().int().min(0),
+  totalFare: z.number().int().positive(),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
