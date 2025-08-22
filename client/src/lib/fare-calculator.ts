@@ -27,12 +27,14 @@ function deg2rad(deg: number): number {
 export function calculateFare(distanceKm: number): {
   distance: number;
   baseFare: number;
+  airportFare: number;
   additionalFare: number;
   totalFare: number;
   additionalKm: number;
 } {
   const baseFare = 60000; // First kilometer
   const additionalKmRate = 5000; // Per additional kilometer
+  const airportFare = 5000;
   const additionalKm = Math.max(0, distanceKm - 1);
   const additionalFare = additionalKm * additionalKmRate;
   const totalFare = baseFare + additionalFare;
@@ -41,6 +43,7 @@ export function calculateFare(distanceKm: number): {
     distance: distanceKm,
     baseFare,
     additionalFare,
+    airportFare,
     totalFare,
     additionalKm: Math.round(additionalKm * 10) / 10
   };
