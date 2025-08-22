@@ -34,7 +34,7 @@ export function calculateFare(distanceKm: number): {
 } {
   const baseFare = 60000; // First kilometer
   const additionalKmRate = 5000; // Per additional kilometer
-  const airportFare = 5000;
+  const airportFare = 5000; // If it's from or going to airport
   const additionalKm = Math.max(0, distanceKm - 1);
   const additionalFare = additionalKm * additionalKmRate;
   const totalFare = baseFare + additionalFare;
