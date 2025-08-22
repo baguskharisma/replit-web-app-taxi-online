@@ -21,30 +21,46 @@ function deg2rad(deg: number): number {
 }
 
 /**
+ * Check if address contains airport keywords
+ */
+export function isAirportLocation(address: string): boolean {
+  const airportKeywords = ['airport', 'bandara', 'soekarno', 'hatta', 'ssk ii', 'ssk 2', 'cgk', 'bandara ssk ii'];
+  return airportKeywords.some(keyword => address.toLowerCase().includes(keyword));
+}
+
+/**
  * Calculate taxi fare based on Indonesian pricing structure
  * Rp 60,000 for first kilometer + Rp 5,000 for each additional kilometer
  */
-export function calculateFare(distanceKm: number): {
+export function calculateFare(distanceKm: number, pickupAddress?: string, destinationAddress?: string): {
   distance: number;
   baseFare: number;
   airportFare: number;
   additionalFare: number;
   totalFare: number;
   additionalKm: number;
+  isAirportTrip: boolean;
 } {
   const baseFare = 60000; // First kilometer
   const additionalKmRate = 5000; // Per additional kilometer
-  const airportFare = 5000; // If it's from or going to airport
+  const airportFareAmount = 5000; // If it's from or going to airport
   const additionalKm = Math.max(0, distanceKm - 1);
   const additionalFare = additionalKm * additionalKmRate;
-  const totalFare = baseFare + additionalFare;
+  
+  // Check if it's an airport trip
+  const isAirportTrip = (pickupAddress && isAirportLocation(pickupAddress)) || 
+                       (destinationAddress && isAirportLocation(destinationAddress));
+  
+  const appliedAirportFare = isAirportTrip ? airportFareAmount : 0;
+  const totalFare = baseFare + additionalFare + appliedAirportFare;
   
   return {
     distance: distanceKm,
     baseFare,
     additionalFare,
-    airportFare,
+    airportFare: appliedAirportFare,
     totalFare,
-    additionalKm: Math.round(additionalKm * 10) / 10
+    additionalKm: Math.round(additionalKm * 10) / 10,
+    isAirportTrip
   };
 }

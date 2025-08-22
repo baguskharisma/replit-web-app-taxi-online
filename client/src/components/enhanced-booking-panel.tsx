@@ -81,11 +81,18 @@ export default function EnhancedBookingPanel({
           onRouteCalculated(route);
         }
 
-        // Calculate fare based on route distance and potentially airport fare
+        // Calculate fare based on route distance with airport detection
+        const pickupAddress = selectedPickup?.address || "Current Location";
+        const destinationAddress = selectedDestination.address;
+        
         const response = await fetch("/api/fare/estimate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ distance: route.distance, isAirportTrip: false }), // Assuming isAirportTrip needs to be determined elsewhere
+          body: JSON.stringify({ 
+            distance: route.distance, 
+            pickupAddress,
+            destinationAddress
+          }),
         });
 
         if (response.ok) {
@@ -107,10 +114,17 @@ export default function EnhancedBookingPanel({
           { lat: selectedDestination.lat, lng: selectedDestination.lng }
         );
 
+        const pickupAddress = selectedPickup?.address || "Current Location";
+        const destinationAddress = selectedDestination.address;
+        
         const response = await fetch("/api/fare/estimate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ distance, isAirportTrip: false }), // Assuming isAirportTrip needs to be determined elsewhere
+          body: JSON.stringify({ 
+            distance, 
+            pickupAddress,
+            destinationAddress
+          }),
         });
 
         if (response.ok) {

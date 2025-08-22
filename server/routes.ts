@@ -102,12 +102,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const additionalFare = additionalKm * additionalKmRate;
       
       // Check if pickup or destination involves airport
-      const isAirportTrip = pickupAddress.toLowerCase().includes('airport') || 
-                           pickupAddress.toLowerCase().includes('soekarno') ||
-                           pickupAddress.toLowerCase().includes('hatta') ||
-                           destinationAddress.toLowerCase().includes('airport') ||
-                           destinationAddress.toLowerCase().includes('soekarno') ||
-                           destinationAddress.toLowerCase().includes('hatta');
+      const airportKeywords = ['airport', 'bandara', 'soekarno', 'hatta', 'ssk ii', 'ssk 2', 'cgk'];
+      const isAirportTrip = airportKeywords.some(keyword => 
+        pickupAddress.toLowerCase().includes(keyword) || 
+        destinationAddress.toLowerCase().includes(keyword)
+      );
       
       const appliedAirportFare = isAirportTrip ? airportFare : 0;
       const totalFare = baseFare + additionalFare + appliedAirportFare;
